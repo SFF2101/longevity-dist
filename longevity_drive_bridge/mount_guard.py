@@ -1,5 +1,5 @@
 """Fail-closed guard for the shared external HomeData volume and its Longevity project root.
-The volume, not the project subdirectory, must be a real NTFS-family mount on a different
+The volume, not the project subdirectory, must be a real NTFS-family or ext4 mount on a different
 device from /share. Every expected project directory must be on that same volume.
 No automatic legacy-path fallback, symlink traversal or mount mutation.
 """
@@ -10,7 +10,7 @@ PARENT = Path('/share')
 VOLUME = PARENT / 'HomeData'
 ROOT = VOLUME / 'Longevity'
 ALLOWED = ('01_Original_Archives', '02_Historical_Dataset', '03_Current_Data', '04_Reports', '05_Data_Documentation')
-FSTYPES = ('ntfs3', 'ntfs', 'fuseblk')
+FSTYPES = ('ntfs3', 'ntfs', 'fuseblk', 'ext4')
 MOUNTINFO = Path('/proc/self/mountinfo')
 
 

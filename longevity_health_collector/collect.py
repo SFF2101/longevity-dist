@@ -25,7 +25,7 @@ import mount_guard
 import summary
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = '0.3.1'
+VERSION = '0.3.2'
 ROOT = mount_guard.ROOT
 DEST = ROOT / '03_Current_Data'
 RUNTIME = ROOT / '.runtime'

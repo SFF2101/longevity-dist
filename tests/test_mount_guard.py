@@ -55,7 +55,7 @@ class MountGuard(unittest.TestCase):
 
     def test_wrong_filesystem_type_fails(self):
         with self.assertRaisesRegex(mg.MountGuardError, "unexpected filesystem"):
-            self.run_check(mountinfo(self.volume, "ext4"), self.external())
+            self.run_check(mountinfo(self.volume, "xfs"), self.external())
 
     def test_same_device_as_share_fails(self):
         with self.assertRaisesRegex(mg.MountGuardError, "same device"):
@@ -112,6 +112,39 @@ class MountGuard(unittest.TestCase):
         apps = pathlib.Path(__file__).resolve().parents[1]
         self.assertEqual((apps / "longevity_health_collector/mount_guard.py").read_bytes(),
                          (apps / "longevity_drive_bridge/mount_guard.py").read_bytes())
+
+
+    def test_external_ext4_volume_passes(self):
+        self.assertEqual(self.run_check(mountinfo(self.volume, "ext4"), self.external())["fstype"], "ext4")
+
+    def test_ext4_same_device_as_share_fails(self):
+        with self.assertRaisesRegex(mg.MountGuardError, "same device"):
+            self.run_check(mountinfo(self.volume, "ext4"))
+
+    def test_ext4_unmounted_directory_fails(self):
+        with self.assertRaisesRegex(mg.MountGuardError, "not a mount point"):
+            self.run_check("22 1 179:2 / / rw - ext4 /dev/root rw\n", self.external())
+
+    def test_ext4_nested_device_fails(self):
+        d = self.external(); d[str(self.root / DIRS[0])] = 5
+        with self.assertRaisesRegex(mg.MountGuardError, "not on the Longevity volume"):
+            self.run_check(mountinfo(self.volume, "ext4"), d)
+
+    def test_ext4_missing_directory_fails(self):
+        (self.root / DIRS[2]).rmdir()
+        with self.assertRaisesRegex(mg.MountGuardError, "Missing or invalid"):
+            self.run_check(mountinfo(self.volume, "ext4"), self.external())
+
+    def test_ext4_symlinked_directory_fails(self):
+        p = self.root / DIRS[0]
+        p.rmdir(); p.symlink_to(self.root / DIRS[1], target_is_directory=True)
+        with self.assertRaisesRegex(mg.MountGuardError, "Missing or invalid"):
+            self.run_check(mountinfo(self.volume, "ext4"), self.external())
+
+    def test_ext4_runtime_symlink_fails(self):
+        (self.root / ".runtime").symlink_to(self.root / DIRS[0], target_is_directory=True)
+        with self.assertRaisesRegex(mg.MountGuardError, "runtime directory"):
+            self.run_check(mountinfo(self.volume, "ext4"), self.external())
 
 
 if __name__ == "__main__": unittest.main()
